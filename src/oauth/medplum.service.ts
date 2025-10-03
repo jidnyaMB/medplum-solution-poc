@@ -1,4 +1,3 @@
-// src/oauth/medplum.service.ts
 import { Injectable, Logger } from '@nestjs/common';
 import { MedplumClient } from '@medplum/core';
 import fetch from 'node-fetch';
@@ -7,61 +6,48 @@ import fetch from 'node-fetch';
 export class MedplumService {
   private readonly logger = new Logger(MedplumService.name);
 
-  private medplum: MedplumClient;
-
-  constructor() {
-    // Initialize Medplum client
-    this.medplum = new MedplumClient({
-      baseUrl: 'http://localhost:8103', // Your local Medplum server
+  private async initMedplum(
+    clientId: string,
+    clientSecret: string,
+  ): Promise<MedplumClient> {
+    const medplum = new MedplumClient({
+      baseUrl: 'http://localhost:8103',
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       fetch: fetch as any,
+      clientId,
+      clientSecret,
     });
-  }
 
-  // Authenticate client using client credentials
-  async authenticate() {
     try {
-      const clientId = process.env.MEDPLUM_CLIENT_ID!;
-      const clientSecret = process.env.MEDPLUM_CLIENT_SECRET!;
-
-      if (!clientId || !clientSecret) {
-        throw new Error(
-          'MEDPLUM_CLIENT_ID or MEDPLUM_CLIENT_SECRET missing in env',
-        );
+      if (!medplum.getAccessToken()) {
+        await medplum.startClientLogin(clientId, clientSecret);
+        this.logger.log('Medplum authentication successful');
       }
-
-      await this.medplum.startClientLogin(clientId, clientSecret);
-
-      this.logger.log('Medplum authentication successful');
+      return medplum;
     } catch (err: any) {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       this.logger.error('Medplum authentication failed', err.message || err);
-      console.error('Full authentication error:', err);
-      throw err;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      throw new Error(`Medplum authentication failed: ${err.message || err}`);
     }
   }
 
-  // Fetch all bots for a project
-  async getBots(projectId: string) {
+  async getBots(clientId: string, clientSecret: string, projectId?: string) {
     try {
-      // Ensure we are authenticated
-      if (!this.medplum.getAccessToken()) {
-        await this.authenticate();
+      const medplum = await this.initMedplum(clientId, clientSecret);
+
+      if (projectId) {
+        this.logger.log(`Fetching bots for project: ${projectId}`);
       }
-      console.log('Access Token:', this.medplum.getAccessToken());
-      console.log('Fetching bots for project:', projectId);
-      console.log(this.medplum, 'medplum client instance');
 
-      // Fetch bots using the Medplum search API
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const bots = await this.medplum.searchResources('Bot');
+      const bots = await medplum.searchResources('Bot');
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       return bots;
-    } catch (err) {
+    } catch (err: any) {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-      this.logger.error('Error fetching project bots', err.message || err);
-      throw new Error('Could not fetch project bots');
+      this.logger.error('Error fetching bots', err.message || err);
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      throw new Error(`Could not fetch bots: ${err.message || err}`);
     }
   }
 }

@@ -15,7 +15,7 @@ export class OAuthService {
   async getAccessToken(): Promise<string> {
     const clientId = process.env.MEDPLUM_CLIENT_ID;
     const clientSecret = process.env.MEDPLUM_CLIENT_SECRET;
-    const baseUrl = process.env.MEDPLUM_BASE_URL; // 👈 from .env
+    const baseUrl = process.env.MEDPLUM_BASE_URL;
 
     if (!clientId || !clientSecret) {
       throw new Error('MEDPLUM_CLIENT_ID or MEDPLUM_CLIENT_SECRET not set');
@@ -29,7 +29,7 @@ export class OAuthService {
     try {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
       const response = await axios.post<MedplumTokenResponse>(
-        `${baseUrl}/oauth2/token`, // ✅ use env base URL
+        `${baseUrl}/oauth2/token`,
         new URLSearchParams({
           grant_type: 'client_credentials',
           client_id: clientId,

@@ -11,7 +11,7 @@ export class OAuthToken {
   id: number;
 
   @Column()
-  projectId: string; // optional, if you have multiple projects
+  projectId: string;
 
   @Column()
   accessToken: string;
